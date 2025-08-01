@@ -1,0 +1,60 @@
+clc; clear; close all;
+
+% 1️⃣ Load Original Audio File
+[clean_audio, Fs] = audioread('speech.wav');  % Use a short speech/music file
+clean_audio = clean_audio(:,1);  % Use one channel if stereo
+t = (0:length(clean_audio)-1)/Fs;
+
+% 2️⃣ Add Synthetic White Noise
+noise = 0.1 * randn(size(clean_audio));
+noisy_audio = clean_audio + noise;
+
+% 3️⃣ Plot Original and Noisy Signals
+figure;
+subplot(2,1,1); plot(t, clean_audio); title('Original Audio Signal'); xlabel('Time (s)'); ylabel('Amplitude');
+subplot(2,1,2); plot(t, noisy_audio); title('Noisy Audio Signal'); xlabel('Time (s)'); ylabel('Amplitude');
+
+% 4️⃣ Play Noisy Audio
+fprintf('🔊 Playing noisy audio...\n');
+soundsc(noisy_audio, Fs);
+pause(length(noisy_audio)/Fs + 1);  % Wait for playback
+
+% 5️⃣ Design FIR Low-pass Filter
+fc = 3000;  % Cut-off frequency in Hz
+N = 60;     % Filter order
+wn = fc / (Fs/2);  % Normalized cutoff (0 to 1)
+fir_coeff = fir1(N, wn, 'low');  % FIR filter design
+
+% 6️⃣ Filter the Noisy Signal
+filtered_audio = filter(fir_coeff, 1, noisy_audio);
+
+% 7️⃣ Plot Filtered Signal
+figure;
+plot(t, filtered_audio); title('Filtered Audio Signal'); xlabel('Time (s)'); ylabel('Amplitude');
+
+% 8️⃣ Listen to the Filtered Audio
+fprintf('🔊 Playing filtered audio...\n');
+soundsc(filtered_audio, Fs);
+pause(length(filtered_audio)/Fs + 1);
+
+% 9️⃣ Frequency Spectrum Comparison
+n = length(clean_audio);
+f = Fs * (0:(n/2)) / n;
+
+FFT_clean = abs(fft(clean_audio)/n);
+FFT_noisy = abs(fft(noisy_audio)/n);
+FFT_filtered = abs(fft(filtered_audio)/n);
+
+figure;
+plot(f, FFT_clean(1:n/2+1), 'g', 'DisplayName', 'Original');
+hold on;
+plot(f, FFT_noisy(1:n/2+1), 'r', 'DisplayName', 'Noisy');
+plot(f, FFT_filtered(1:n/2+1), 'b', 'DisplayName', 'Filtered');
+title('Frequency Domain Comparison');
+xlabel('Frequency (Hz)');
+ylabel('Amplitude');
+legend;
+grid on;
+
+% 🔚 End
+fprintf('\n✅ Noise reduction complete.\n');
